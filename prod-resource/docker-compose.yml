@@ -1,0 +1,151 @@
+# 生产环境编排(支持代码热更新 + 内置依赖)
+#
+# 设计思路:
+#   1. 把 dev-resource 的 MySQL/Redis/RabbitMQ 也复制过来一份定义
+#      - 容器名和数据卷名固定(dianping-mysql / mysql_data)
+#      - 如果已有同名容器,Docker 自动复用,不会重建
+#      - 这样 depends_on 引用合法(dev-compose 那边有没有启动都不影响)
+#   2. FastAPI 应用单独 build + up
+#   3. 整个项目可以独立部署,不依赖 dev-resource 是否启动
+#
+# 部署策略:
+#   - 首次部署:docker compose build + up(构建 API,顺便检查依赖)
+#   - 小版本更新:覆盖 /opt/hmdp/service/app + restart dianping-api
+#   - 依赖重启:docker compose restart dianping-mysql 等
+
+services:
+  # ====================== MySQL 8 ======================
+  # 只在 --profile with-deps 时启动
+  # 复用 dev-resource 创建的容器;如果不存在则启动新的
+  mysql:
+    profiles: ["with-deps"]    # 默认不启动,避免和 dev-resource 冲突
+    image: mysql:8.0
+    container_name: dianping-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "123456"
+      MYSQL_DATABASE: "hmdp"
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --default-authentication-plugin=mysql_native_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      # init 脚本(可选,首次启动时执行)
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - dianping-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p123456"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ====================== Redis 7 ======================
+  redis:
+    profiles: ["with-deps"]    # 默认不启动
+    image: redis:7-alpine
+    container_name: dianping-redis
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+    command:
+      - redis-server
+      - --requirepass "123456"
+      - --appendonly "yes"
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - dianping-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "123456", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  # ====================== RabbitMQ 3 ======================
+  rabbitmq:
+    profiles: ["with-deps"]    # 默认不启动
+    image: rabbitmq:3-management-alpine
+    container_name: dianping-rabbitmq
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      RABBITMQ_DEFAULT_USER: "admin"
+      RABBITMQ_DEFAULT_PASS: "123456"
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - dianping-net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  # ====================== FastAPI 应用 ======================
+  dianping-api:
+    build:
+      context: ..
+      dockerfile: prod-resource/Dockerfile
+    image: dianping-api:1.0.0
+    container_name: dianping-api
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      # 环境变量覆盖 config.toml(用容器名访问依赖)
+      DATABASE_URL: "mysql+aiomysql://root:123456@dianping-mysql:3306/hmdp"
+      REDIS_URL: "redis://:123456@dianping-redis:6379/0"
+      AUTO_MIGRATE: "true"
+    ports:
+      - "8081:8081"
+    volumes:
+      # 应用代码 + 配置(可热更新)
+      - /opt/hmdp/service/app:/app/app:ro
+      # 日志持久化
+      - /opt/hmdp/service/logs:/app/logs
+    networks:
+      - dianping-net
+    # 不写 depends_on,避免 profiles 排除 service 后报 undefined 错误
+    # 应用启动时会自动重试连接 DB/Redis/RabbitMQ
+    # restart: unless-stopped 保证崩溃后自动重启
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/docs').read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    # 用 run.py 而不是直接 uvicorn 命令
+    command: ["python", "run.py"]
+    # 优雅关闭
+    stop_grace_period: 30s
+    stop_signal: SIGTERM
+
+# ====================== 网络 ======================
+# external: true 表示"使用已存在的网络",不会创建新的
+# 这样可以复用 dev-resource 创建的 dianping-net
+networks:
+  dianping-net:
+    external: true
+    name: dianping-net
+
+# ====================== 数据卷 ======================
+# external: true 复用 dev-resource 已创建的卷,避免冲突
+volumes:
+  mysql_data:
+    external: true
+    name: dianping-mysql-data
+  redis_data:
+    external: true
+    name: dianping-redis-data
+  rabbitmq_data:
+    external: true
+    name: dianping-rabbitmq-data

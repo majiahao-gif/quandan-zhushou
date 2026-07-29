@@ -5,10 +5,16 @@ from app.models.mysql_model.shop import Shop, ShopModel, ShopUpdateReq
 from app.service.mysql_service.shop import shop_service
 from app.util.response import Result
 from app.core.mysql_const import DEFAULT_PAGE_SIZE
-from app.service.redis_service.shop_cache import delete_shop_cache, get_shop_cache, set_shop_cache, set_null_shop_cache
+from app.service.redis_service.shop_cache import (
+    delete_shop_cache,
+    get_shop_cache, 
+    set_shop_type_cache, 
+    get_shop_type_cache,
+    set_shop_type_null_cache,
+    set_shop_cache, 
+    set_null_shop_cache
+    )
 from redis.asyncio import Redis
-
-
 
 class ShopController:
     """店铺控制器。"""
@@ -49,16 +55,27 @@ class ShopController:
         asyncio.create_task(_delayed_double_delete())
         return Result.success(msg="更新成功")
 
-
-
     @staticmethod
-    async def queryShopByType(type_id: int, current: int = 1):
+    async def queryShopByType(type_id: int, current: int = 1, redis: Redis = None):
         """根据店铺类型分页查询店铺列表。
         - 按 type_id 过滤
         - 分页返回 ShopModel 格式的数据
         """
         logger.info("查询店铺列表: type_id=%s, current=%s", type_id, current)
+        # 从缓存获取数据
+        shop_type_cache = await get_shop_type_cache(type_id, redis)
 
+        # 缓存命中：字符串缓存里没有 __null__ 字段
+        if shop_type_cache and "__null__" not in shop_type_cache:
+            logger.info("店铺类型缓存命中: %s", shop_type_cache)
+            return Result.success(msg="查询成功", data=shop_type_cache)
+
+        # 缓存命中：字符串缓存里有 __null__ 字段(防止穿透查询)
+        if shop_type_cache and "__null__" in shop_type_cache:
+            logger.info("店铺类型缓存命中: %s - 缓存穿透防护", shop_type_cache)
+            return Result.error(msg="店铺类型列表不存在")
+        
+        # 缓存未命中，查询数据库
         # 构造查询：按 type_id 过滤
         stmt = (
             shop_service.query()
@@ -68,12 +85,19 @@ class ShopController:
         )
         rows = await shop_service.execute_all(stmt)
         logger.info("店铺查询完成,共 %s 条", len(rows))
-
+        
+        # 数据库查询不存在 → 直接返回空列表
         if not rows:
-            return Result.success(msg="查询成功", data=[])
-
+            # 写入空字符串缓存，防止穿透查询
+            await set_shop_type_null_cache(type_id, redis)
+            # 数据库查询不存在 → 直接返回空列表
+            logger.info("店铺查询不存在: type_id=%s", type_id)
+            return Result.error(msg="店铺类型列表不存在")
+        
         # 用 ShopModel 转换，自动排除 update_time/is_deleted，datetime 转字符串
         data = [ShopModel.model_validate(row).model_dump(mode="json") for row in rows]
+        # 缓存店铺列表（30 分钟+随机 5-10 分钟过期）
+        await set_shop_type_cache(type_id, data, redis)
         return Result.success(msg="查询成功", data=data)
 
     @staticmethod
@@ -108,7 +132,7 @@ class ShopController:
             await set_null_shop_cache(shop_id, {}, redis)
             return Result.error(msg="店铺不存在")
 
-        # 数据库查询存在 → 缓存店铺详情（30 分钟过期）
+        # 数据库查询存在 → 缓存店铺详情（30 + 随机 5-10 分钟过期）
         shop = rows[0]
         data = ShopModel.model_validate(shop).model_dump(mode="json")
         await set_shop_cache(shop_id, data, redis)

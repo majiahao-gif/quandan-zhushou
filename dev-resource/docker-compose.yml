@@ -1,0 +1,95 @@
+# 一键拉起开发依赖：Redis、MySQL、RabbitMQ
+# 三个容器统一在 dianping-net 网络下，互相可以通过容器名访问
+
+version: "3.8"
+
+services:
+  # ====================== MySQL 8 ======================
+  mysql:
+    image: mysql:8.0
+    container_name: dianping-mysql
+    restart: unless-stopped
+    environment:
+      # root 密码（按 config.toml 里 url 配置保持一致：root/123456）
+      MYSQL_ROOT_PASSWORD: "123456"
+      # 启动时新建库 hmdp（应用配置里的 database name）
+      MYSQL_DATABASE: "hmdp"
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --default-authentication-plugin=mysql_native_password
+    ports:
+      - "3306:3306"        # 宿主机:容器 端口映射
+    volumes:
+      - mysql_data:/var/lib/mysql     # 数据持久化
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro  # 初始化脚本（可选）
+    networks:
+      - dianping-net
+    healthcheck:                    # 启动健康检查，docker compose ps 可看到 healthy
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p123456"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ====================== Redis 7 ======================
+  redis:
+    image: redis:7-alpine
+    container_name: dianping-redis
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+    command:
+      - redis-server
+      - --requirepass "123456"      # 密码（按 config.toml 保持一致）
+      - --appendonly "yes"          # 开启 AOF 持久化
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - dianping-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "123456", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  # ====================== RabbitMQ 3 management ======================
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: dianping-rabbitmq
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      RABBITMQ_DEFAULT_USER: "admin"
+      RABBITMQ_DEFAULT_PASS: "123456"
+    ports:
+      - "5672:5672"        # AMQP 协议端口
+      - "15672:15672"      # 管理界面（浏览器访问 http://localhost:15672）
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - dianping-net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+# ====================== 网络 ======================
+# 自定义网络,容器之间可用容器名互相访问
+# 例如 FastAPI 容器内连 Redis 可以用 redis://dianping-redis:6379/0
+networks:
+  dianping-net:
+    driver: bridge
+    name: dianping-net
+
+# ====================== 数据卷 ======================
+volumes:
+  mysql_data:
+    name: dianping-mysql-data
+  redis_data:
+    name: dianping-redis-data
+  rabbitmq_data:
+    name: dianping-rabbitmq-data

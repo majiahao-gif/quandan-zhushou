@@ -7,7 +7,7 @@ from fastapi import Request
 
 
 
-router = APIRouter(tags=["user"])
+router = APIRouter(tags=["用户"])
 @router.post("/code")
 async def code(phone: str = None,redis: Redis = Depends(get_redis)):
     result = await UserController.register_sms_send(phone,redis)

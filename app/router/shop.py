@@ -18,12 +18,13 @@ async def updateShop(shop: ShopUpdateReq, redis: Redis = Depends(get_redis)):
 async def queryShopByType(
     type_id: int = Query(..., alias="typeId", description="店铺类型ID"),
     current: int = Query(1, description="当前页码，从1开始"),
+    redis: Redis = Depends(get_redis),
 ):
     """根据店铺类型分页查询店铺列表。
     :param type_id: 店铺类型ID
     :param current: 当前页码，从1开始，默认1
     """
-    return await ShopController.queryShopByType(type_id, current)
+    return await ShopController.queryShopByType(type_id, current, redis)
 
 
 @router.get("/{shop_id}")
