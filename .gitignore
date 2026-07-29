@@ -62,4 +62,4 @@ logs/
 *.db
 
 # 项目自定义
-app/config/config.local.toml
+app/config/config.toml
