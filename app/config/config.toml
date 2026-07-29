@@ -1,0 +1,22 @@
+[server]
+host = "0.0.0.0"
+port = 8081
+
+[database]
+url = "mysql+aiomysql://root:123456@127.0.0.1:3306/hmdp"   # 允许使用环境变量（database_url）设置，环境变量优先
+echo = true     # 是否打印sql(默认：false)
+pool_size = 50  # 连接池大小(默认：50)
+max_overflow = 20  # 允许的最大溢出连接数(默认：20)
+pool_timeout = 30  # 等待连接的最大时间(默认：30)
+pool_recycle = 1800  # 连接的最大存活时间(默认：1800)
+pool_pre_ping = true    # 获取连接前检验连接存活性
+auto_migrate = true    # 开启数据库自动迁移，允许使用环境变量（auto_migrate）设置，环境变量优先
+
+
+[redis]
+redis_url = "redis://192.168.10.37:6379/0"
+redis_pwd = "123456"
+pool_size = 20            # 最大连接数
+retry_on_timeout = true      # 超时自动重试，生产必开
+socket_keepalive = true      # 开启 TCP keepalive，防止防火墙静默断开
+health_check_interval = 30   # 定期发送 PING，回收死连接的时间间隔（秒）
