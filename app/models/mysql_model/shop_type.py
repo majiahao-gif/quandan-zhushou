@@ -15,15 +15,9 @@ class ShopType(TableBase):
     id: Mapped[int] = mapped_column(
         BigInteger, primary_key=True, autoincrement=True, comment="主键"
     )
-    name: Mapped[str | None] = mapped_column(
-        String(32), nullable=True, comment="类型名称"
-    )
-    icon: Mapped[str | None] = mapped_column(
-        String(255), nullable=True, comment="图标"
-    )
-    sort: Mapped[int | None] = mapped_column(
-        Integer, nullable=True, comment="顺序"
-    )
+    name: Mapped[str | None] = mapped_column(String(32), nullable=True, comment="类型名称")
+    icon: Mapped[str | None] = mapped_column(String(255), nullable=True, comment="图标")
+    sort: Mapped[int | None] = mapped_column(Integer, nullable=True, comment="顺序")
 
 
 class ShopTypeModel(TableModel):

@@ -36,9 +36,7 @@ class Voucher(TableBase):
     shop_id: Mapped[int | None] = mapped_column(
         BIGINT(unsigned=True), nullable=True, default=None, comment="商铺id"
     )
-    title: Mapped[str] = mapped_column(
-        String(255), nullable=False, comment="代金券标题"
-    )
+    title: Mapped[str] = mapped_column(String(255), nullable=False, comment="代金券标题")
     sub_title: Mapped[str | None] = mapped_column(
         String(255), nullable=True, default=None, comment="副标题"
     )

@@ -1,65 +1,43 @@
-# Python-generated files
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-build/
-dist/
-wheels/
-*.egg-info/
-*.egg
-.Python
-pip-log.txt
-pip-delete-this-directory.txt
-
-# Virtual environments
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.token
+*.token
+config.toml
+# Environments, caches and build output
 .venv/
 venv/
-env/
-ENV/
-
-# IDE / 编辑器
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
-.DS_Store
-Thumbs.db
-
-# 测试 / 覆盖率
+.py/
+node_modules/
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.tsbuildinfo
 .pytest_cache/
-.coverage
-.coverage.*
-htmlcov/
-coverage.xml
-*.cover
-.tox/
-.cache
-nosetests.xml
-
-# 类型检查
+.ruff_cache/
 .mypy_cache/
-.dmypy.json
-dmypy.json
-.pyre/
-.pytype/
-
-# 日志和运行时
-*.log
+.coverage
+build/
+dist/
+.vite/
+.vscode/
+.idea/
+.DS_Store
+# Personal data, logs and model artifacts
 logs/
-*.pid
-*.pid.lock
-
-# 环境配置
-.env
-.env.local
-.env.*.local
-
-# 数据库 / 临时文件
-*.sqlite
-*.sqlite3
+*.log
+*.zip
+uploads/
+/api/storage/
 *.db
-
-# 项目自定义
-app/config/config.toml
+*.sqlite*
+*.safetensors
+*.onnx
+*.gguf
+lab[0-9]*/
+bench_run/
+token-cache/
+celerybeat-schedule*

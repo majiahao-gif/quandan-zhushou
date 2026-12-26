@@ -224,9 +224,7 @@ async def auto_migrate() -> None:
             #     把同步 ``inspect`` 切到 greenlet 里跑，否则会触发
             #     ``MissingGreenlet`` 异常（同步 API 想偷偷发 SQL）。
             try:
-                existing = await conn.run_sync(
-                    _reflect_table_columns, table_name
-                )
+                existing = await conn.run_sync(_reflect_table_columns, table_name)
             except Exception as exc:  # noqa: BLE001
                 # 反射失败（比如权限不足、数据库临时不可用）就跳过这张表，
                 # 不要让一个表出错把整个迁移流程都崩了。
@@ -254,14 +252,15 @@ async def auto_migrate() -> None:
                 #     影响其他列，因为一条 ALTER 失败不会回滚之前成功的）。
                 try:
                     await conn.execute(text(ddl))
-                    logger.info(
-                        "已为表 %s 自动补列：%s", table_name, col.name
-                    )
+                    logger.info("已为表 %s 自动补列：%s", table_name, col.name)
                 except Exception as exc:  # noqa: BLE001
                     # 失败：打印错误，包含完整 DDL，方便排查。
                     logger.error(
                         "为表 %s 补列 %s 失败：%s | DDL: %s",
-                        table_name, col.name, exc, ddl,
+                        table_name,
+                        col.name,
+                        exc,
+                        ddl,
                     )
 
     logger.info("数据库自动迁移校验完成")

@@ -1,0 +1,42 @@
+name: hmdp-showcase
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: hmdp
+      MYSQL_USER: hmdp
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run python init_env.py first}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run python init_env.py first}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h127.0.0.1 -uhmdp hmdp -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  api:
+    build: .
+    environment:
+      DATABASE_URL: mysql+aiomysql://hmdp:${MYSQL_PASSWORD}@mysql:3306/hmdp?charset=utf8mb4
+      REDIS_URL: redis://redis:6379/0
+      REDIS_PWD: ""
+      VOUCHER_SECRET: ${VOUCHER_SECRET:?Run python init_env.py first}
+      AUTO_MIGRATE: "0"
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    ports:
+      - "127.0.0.1:8081:8081"
+volumes:
+  mysql-data:
+  redis-data:

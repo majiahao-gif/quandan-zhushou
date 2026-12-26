@@ -6,12 +6,11 @@ from app.util.response import Result
 from redis.asyncio import Redis
 
 
-
 class ShopTypeController:
     """店铺类型控制器。"""
 
     @staticmethod
-    async def queryTypeList(redis:Redis):
+    async def queryTypeList(redis: Redis):
         """查询店铺类型列表：按 sort 升序，返回 Pydantic 模型列表。"""
         # 从缓存获取数据
         shop_type_cache = await get_shop_type_cache(redis)

@@ -1,4 +1,5 @@
 import logging
+import os
 from logging.handlers import TimedRotatingFileHandler
 from pathlib import Path
 
@@ -34,13 +35,14 @@ formatter = logging.Formatter(LOG_FORMAT)
 console_handler = logging.StreamHandler()
 console_handler.setFormatter(formatter)
 
-# 文件日志处理器：负责把日志写入 logs/app.log
+# 文件日志处理器：负责按进程分开，避免多 worker 午夜轮转时争用同一文件
 # when="midnight"：每天凌晨自动切割一个新日志文件
 # interval=1：每 1 天切割一次
 # backupCount=7：最多保留 7 个历史日志文件
 # encoding="utf-8"：防止中文日志乱码
 file_handler = TimedRotatingFileHandler(
-    LOG_DIR / "app.log",
+    LOG_DIR / f"app.{os.getpid()}.log",
+    delay=True,
     when="midnight",
     interval=1,
     backupCount=7,

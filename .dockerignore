@@ -1,0 +1,12 @@
+*
+!app/
+!app/**
+!voucher_agent/
+!voucher_agent/**
+!uv.lock
+!pyproject.toml
+app/config/config.toml
+**/__pycache__/
+**/.env
+**/*.pyc
+**/*.safetensors

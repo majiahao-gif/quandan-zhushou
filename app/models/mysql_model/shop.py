@@ -37,9 +37,7 @@ class Shop(TableBase):
         autoincrement=True,
         comment="主键",
     )
-    name: Mapped[str] = mapped_column(
-        String(128), nullable=False, comment="商铺名称"
-    )
+    name: Mapped[str] = mapped_column(String(128), nullable=False, comment="商铺名称")
     type_id: Mapped[int] = mapped_column(
         BIGINT(unsigned=True), nullable=False, comment="商铺类型的id"
     )
@@ -49,24 +47,14 @@ class Shop(TableBase):
     area: Mapped[str | None] = mapped_column(
         String(128), nullable=True, default=None, comment="商圈，例如陆家嘴"
     )
-    address: Mapped[str] = mapped_column(
-        String(255), nullable=False, comment="地址"
-    )
-    x: Mapped[float] = mapped_column(
-        DOUBLE(unsigned=True), nullable=False, comment="经度"
-    )
-    y: Mapped[float] = mapped_column(
-        DOUBLE(unsigned=True), nullable=False, comment="维度"
-    )
+    address: Mapped[str] = mapped_column(String(255), nullable=False, comment="地址")
+    x: Mapped[float] = mapped_column(DOUBLE(unsigned=True), nullable=False, comment="经度")
+    y: Mapped[float] = mapped_column(DOUBLE(unsigned=True), nullable=False, comment="维度")
     avg_price: Mapped[int | None] = mapped_column(
         BIGINT(unsigned=True), nullable=True, default=None, comment="均价，取整数"
     )
-    sold: Mapped[int] = mapped_column(
-        Integer, nullable=False, comment="销量"
-    )
-    comments: Mapped[int] = mapped_column(
-        Integer, nullable=False, comment="评论数量"
-    )
+    sold: Mapped[int] = mapped_column(Integer, nullable=False, comment="销量")
+    comments: Mapped[int] = mapped_column(Integer, nullable=False, comment="评论数量")
     score: Mapped[int] = mapped_column(
         Integer, nullable=False, comment="评分，1~5分，乘10保存，避免小数"
     )
@@ -99,27 +87,31 @@ class ShopModel(TableModel):
 
 
 class ShopUpdateReq(BaseModel):
-    """更新店铺请求模型（PUT 入参）。
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
 
-    所有业务字段都给 default，避免前端缺字段时 422。
-    必填项交给 controller 层校验。
-    继承 BaseModel 而不是 TableModel：
-    - TableModel 强制要求 update_time / is_deleted / create_time
-    - 入参请求体不包含这些字段，会触发 422
-    """
+    id: int = Field(gt=0)
+    name: str | None = Field(None, min_length=1, max_length=128)
+    type_id: int | None = Field(None, alias="typeId", gt=0)
+    images: str | None = Field(None, max_length=1024)
+    area: str | None = Field(None, max_length=128)
+    address: str | None = Field(None, min_length=1, max_length=255)
+    x: float | None = Field(None, ge=0, le=180)
+    y: float | None = Field(None, ge=0, le=85.05112878)
+    avg_price: int | None = Field(None, alias="avgPrice", ge=0)
+    sold: int | None = Field(None, ge=0)
+    comments: int | None = Field(None, ge=0)
+    score: int | None = Field(None, ge=0, le=50)
+    open_hours: str | None = Field(None, alias="openHours", max_length=32)
 
-    model_config = ConfigDict(from_attributes=True)
 
-    id: int = Field(description="主键")
-    name: str | None = Field(default=None, description="商铺名称")
-    type_id: int | None = Field(default=None, description="商铺类型的id")
-    images: str | None = Field(default=None, description="商铺图片，多个图片以','隔开")
-    area: str | None = Field(default=None, description="商圈，例如陆家嘴")
-    address: str | None = Field(default=None, description="地址")
-    x: float | None = Field(default=None, description="经度")
-    y: float | None = Field(default=None, description="维度")
-    avg_price: int | None = Field(default=None, description="均价，取整数")
-    sold: int | None = Field(default=None, description="销量")
-    comments: int | None = Field(default=None, description="评论数量")
-    score: int | None = Field(default=None, description="评分")
-    open_hours: str | None = Field(default=None, description="营业时间")
+class ShopCreate(ShopUpdateReq):
+    id: None = None
+    name: str = Field(min_length=1, max_length=128)
+    type_id: int = Field(alias="typeId", gt=0)
+    address: str = Field(min_length=1, max_length=255)
+    images: str = Field("", max_length=1024)
+    x: float = Field(ge=0, le=180)
+    y: float = Field(ge=0, le=85.05112878)
+    sold: int = Field(0, ge=0)
+    comments: int = Field(0, ge=0)
+    score: int = Field(0, ge=0, le=50)

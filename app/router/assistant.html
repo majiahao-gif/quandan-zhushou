@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>券单助手 · 附近优惠</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#172d2b;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1120px;margin:auto;padding:0 24px 80px}header,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{height:82px;justify-content:space-between}header b{font-size:20px;letter-spacing:1px}header b:before{content:'券';background:#126457;color:white;padding:6px 10px;border-radius:9px;margin-right:10px}small,summary,.dim{color:#54716c;font-size:13px}section,article{background:white;border:1px solid #dbe5e0;border-radius:18px;padding:22px;margin:12px 0}h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(24px,4vw,36px);letter-spacing:-1px}h2{font-size:18px}h3{font-size:16px}input,button,textarea{font:inherit;border-radius:10px;border:1px solid #cddcd6;padding:9px 13px;color:inherit}input{width:150px}button{cursor:pointer;background:white;color:#146355;font-weight:600}button:hover{background:#ebf5ee}button+button{margin-left:8px}.field details{margin:4px 0 10px}.field details p{font-size:13px;background:#f5f8f6;padding:9px;border-radius:6px;margin-top:8px}button.primary{background:#126457;color:white;border-color:#126457}button.primary:hover{background:#0a463d}button:disabled{opacity:.5;cursor:default}textarea{width:100%;resize:vertical;margin:8px 0}label{font-size:13px;display:grid;gap:4px}.hero{background:#e4f1ea;padding:28px;border-color:#d2e6da}.columns{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(275px,1fr);gap:22px}#notice{color:#884211;background:#fff1db;border-radius:10px;padding:9px 14px;margin-top:12px}#notice:empty{display:none}.field{border-top:1px dashed #dbe5df;padding:14px 0}.amount{font-size:28px;font-weight:720;color:#126457;font-variant-numeric:tabular-nums}.tag{border-radius:5px;padding:3px 9px;background:#eff6ef;color:#146355;font-size:13px}summary{cursor:pointer}aside{min-width:0}article p{overflow-wrap:anywhere}#quote{border-left:4px solid #cf8230}.row.end{justify-content:space-between}#result>article:first-child{margin-top:0}#wallet small{overflow-wrap:anywhere}#wallet .field{display:grid;gap:5px}.kicker{font-weight:650;color:#126457;font-size:13px;letter-spacing:2px;margin-bottom:8px}
+@media(max-width:800px){main{padding:0 14px 36px}.columns{display:block}section,article,.hero{padding:16px}header{height:72px}input{width:132px}.row{gap:8px}}
+</style></head><body><main>
+<header><b>券单助手</b><span id="account" class="tag">未登录</span></header>
+<section id="login"><h2>登录后查看本人优惠</h2><div class="row">
+<input id="phone" aria-label="手机号" placeholder="手机号" inputmode="numeric"><button id="sms">获取验证码</button>
+<input id="code" aria-label="验证码" placeholder="验证码" inputmode="numeric"><button id="signin" class="primary">登录</button></div>
+<small>隔离演示请使用本机测试接收端中的验证码。</small></section>
+<section class="hero">
+<div class="kicker">附近优惠 · 按条件试算</div><h1>这一餐，哪张券更合适？</h1>
+<p>输入用餐人数、时间和预算，查看可用条件与优惠明细。</p>
+<textarea rows="2" id="question" aria-label="优惠问题">今晚两人在附近吃火锅，预算150元，哪些店用券不超支？</textarea>
+<div class="row end"><div class="row">
+<label>经度<input id="lng" placeholder="如 121.48"></label>
+<label>纬度<input id="lat" placeholder="如 31.23"></label>
+<label>适用商品原价（元）<input id="price" placeholder="选填" inputmode="decimal"></label>
+<label>按会员试算<input id="member" type="checkbox" style="width:30px;height:24px"></label></div>
+<button class="primary" id="ask">查找优惠</button></div>
+</section><div role="status" id="notice"></div>
+<div class="columns"><div><div class="row end" style="margin:22px 0 12px"><h2>可选方案</h2><small>仅供试算，不会自动领券或支付</small></div>
+<div id="result"><article>填写定位或指定门店，查看优惠方案。</article></div></div>
+<aside><section id="quote"><h2>领取预览</h2><p class="dim">请先选择一张可领取的券。</p></section>
+<section><div class="row end"><h2>本人订单</h2><button id="mine">查单</button></div><div id="wallet" class="dim">登录后查看签名领取的券和异步秒杀订单。</div></section></aside></div></main>
+<script>
+const el=id=>document.getElementById(id),money=v=>v==null?'待核实':'¥'+(v/100).toFixed(2)
+let token='',ticket='',generation=0
+function node(tag,text,cls=''){const e=document.createElement(tag);e.textContent=text;e.className=cls;return e}
+function notice(t){el('notice').textContent=t}
+async function safe(fn){try{await fn()}catch(e){notice(e.message)}}
+function button(label,fn,cls=''){let b=node('button',label,cls);b.onclick=()=>safe(async()=>{b.disabled=true;try{await fn()}finally{b.disabled=false}});return b}
+async function api(path,body,method=body?'POST':'GET'){
+ const res=await fetch(path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:token}:{})},body:body?JSON.stringify(body):undefined})
+ const data=await res.json()
+ if(!res.ok||data.success===false)throw Error(typeof data.detail==='string'?data.detail:data.msg||data.message||'请检查输入与登录状态')
+ return data.success===true?data.data:data
+}
+function reset(){ticket='';generation++;el('quote').replaceChildren(node('h2','领取预览'),node('p','请先选择一张可领取的券。','dim'))}
+el('sms').onclick=()=>safe(async()=>{await api('/user/code?phone='+encodeURIComponent(el('phone').value),{},'POST');notice('请查看验证码，有效期 60 秒。')})
+el('signin').onclick=()=>safe(async()=>{
+ token=await api('/user/login',{phone:el('phone').value,code:el('code').value})
+ el('login').hidden=true;el('account').textContent='本人已登录';el('code').value='';notice('');await wallet()
+})
+async function preview(id){
+ reset();const current=generation
+ const r=await api('/claim/preview/'+id)
+ if(current!==generation)return
+ ticket=r.ticket
+ const confirm=button('确认领取',async()=>{
+   if(current!==generation||!ticket)throw Error('预览已过期，请重新选择。')
+   const signed=ticket;reset()
+   try{let order=await api('/claim/confirm',{ticket:signed,decision:'confirm'});notice(order.created?'领取成功，可在本人订单查看。':'你已领取过这张券。');await wallet()}
+   catch(e){el('quote').append(button('重新预览',()=>preview(id)));throw e}
+ },'primary')
+ el('quote').replaceChildren(node('h2',r.voucher.title),node('p','券号 '+id+' · 门店 '+r.voucher.shop_id+' · 版本 '+(r.version||'待核实')),
+   node('p','面额 '+money(r.voucher.actual_value)+'，领取费用 '+money(r.voucher.pay_value)),node('p','当前套餐价 '+money(r.quote.price)+' · 仅限本次预览，试算不构成结算。','dim'),
+   ...((r.quote.clauses||[]).filter(d=>d.source==='条款').map(d=>node('p',d.body,'dim'))),
+   node('p','120 秒内有效。领取不代表已经支付或核销。','dim'),confirm,button('取消',reset))
+}
+async function wallet(){
+ const rows=await api('/claim/mine'),flash=await api('/voucher-order/mine')
+ const panel=el('wallet');panel.replaceChildren()
+ for(const r of rows){const div=node('div','','field');div.append(node('b',r.title+' · '+(r.used_at?'已核销':'已领取')),node('small',r.id+' · 版本 '+(r.policy_version||'待核实')))
+ if(!r.used_at)div.append(button('申请本人核销',async()=>{if(window.confirm('确认使用这张券？此操作不会支付。')){await api('/claim/use/'+r.id,{});await wallet()}}))
+ panel.append(div)}
+ for(const x of flash.items||[])panel.append(node('p','秒杀单 '+x.order+' · 已落库'))
+ if(!panel.childNodes.length)panel.append(node('p','暂时没有订单。'))
+}
+el('mine').onclick=()=>safe(wallet)
+for(const id of ['question','price','member','lng','lat'])el(id).addEventListener('input',reset)
+el('ask').onclick=()=>safe(async()=>{
+ reset();notice('')
+ const price=el('price').value.trim()
+ if(price&&!/^\d{1,7}(\.\d{1,2})?$/.test(price))throw Error('请使用最多两位小数的非负金额')
+ const cents=price?Number(price.split('.')[0])*100+Number((price.split('.')[1]||'').padEnd(2,'0')):null
+ const q={text:el('question').value,x:el('lng').value?Number(el('lng').value):null,y:el('lat').value?Number(el('lat').value):null,amount:cents,member:el('member').checked||null}
+ const current=generation,r=await api('/claim/decision',q)
+ if(current!==generation)return
+ notice(r.missing.join('；'))
+ const box=el('result');box.replaceChildren()
+ for(const shop of r.shops){
+   const card=node('article','')
+   card.append(node('h2',shop.name+' · '+(shop.distance==null?'指定门店':shop.distance+' 米')),node('p',shop.amount_source+' '+money(shop.amount),'dim'))
+   if(shop.quote){let {best,alternative,gap,exact}=shop.quote
+     card.append(node('div',money(best.incremental)+' '+(shop.within_budget===true?'预算内':shop.within_budget===false?'超预算':''),'amount'),
+     node('p',(exact?'最低新增支出':'搜索次数受限，近似最优')+' · 节省 '+money(best.saved)+' · 另购券 '+money(best.purchase)+' · 既付成本 '+money(best.sunk)))
+     for(let step of best.steps)card.append(node('p','券 '+step.id+'　'+money(step.before)+' − '+money(step.discount)+' = '+money(step.after)))
+     if(alternative)card.append(node('p','备选 '+(alternative.ids.join(' + ')||'不用券')+' · '+money(alternative.incremental)+'，相差 '+money(gap),'dim'))
+   }
+   for(const v of shop.offers){const div=node('div','','field')
+     div.append(node('h3',v.title+' · '+({yes:'可用',no:'不可用',unknown:'待核实'}[v.status])),node('p',v.reason+' · '+(v.source||'待核实')))
+     const details=node('details','');details.append(node('summary','查看条款 · '+v.citations.length+' 条依据'))
+     for(const d of v.citations)details.append(node('p',d.source+' v'+d.version+' · '+d.fragment+'　'+d.body+'（'+d.effective.slice(0,10)+' 至 '+d.expires.slice(0,10)+'）'))
+     div.append(details)
+     if(v.claimable)div.append(button('预览券 '+v.vid,()=>preview(v.vid)))
+     card.append(div)}
+   box.append(card)
+ }
+ if(r.id)box.append(button('反馈条款问题',async()=>{await api('/claim/decision/'+r.id+'/feedback?kind=terms',{});notice('已标记，等待复核。')}))
+})
+</script></body></html>

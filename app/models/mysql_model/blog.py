@@ -27,24 +27,14 @@ class Blog(TableBase):
         autoincrement=True,
         comment="主键",
     )
-    shop_id: Mapped[int] = mapped_column(
-        BigInteger, nullable=False, comment="店铺ID"
-    )
-    user_id: Mapped[int] = mapped_column(
-        BIGINT(unsigned=True), nullable=False, comment="用户ID"
-    )
-    title: Mapped[str] = mapped_column(
-        String(255), nullable=False, comment="标题"
-    )
+    shop_id: Mapped[int] = mapped_column(BigInteger, nullable=False, comment="店铺ID")
+    user_id: Mapped[int] = mapped_column(BIGINT(unsigned=True), nullable=False, comment="用户ID")
+    title: Mapped[str] = mapped_column(String(255), nullable=False, comment="标题")
     images: Mapped[str] = mapped_column(
         String(2048), nullable=False, comment='探店的照片,最多9张,多张以","隔开'
     )
-    content: Mapped[str] = mapped_column(
-        String(2048), nullable=False, comment="探店的文字描述"
-    )
-    liked: Mapped[int] = mapped_column(
-        Integer, nullable=True, default=0, comment="点赞数"
-    )
+    content: Mapped[str] = mapped_column(String(2048), nullable=False, comment="探店的文字描述")
+    liked: Mapped[int] = mapped_column(Integer, nullable=True, default=0, comment="点赞数")
     comments: Mapped[int | None] = mapped_column(
         Integer, nullable=True, default=None, comment="评论数"
     )

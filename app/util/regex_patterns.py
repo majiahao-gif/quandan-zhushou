@@ -13,14 +13,14 @@ class RegexPatterns:
         """
         return "^[a-zA-Z0-9_-]+@[a-zA-Z0-9_-]+(\\.[a-zA-Z0-9_-]+)+$"
 
-    @staticmethod 
+    @staticmethod
     def get_password_regex():
         """
         密码正则
         """
         return "^\\w{4,32}$"
-        
-    @staticmethod 
+
+    @staticmethod
     def get_verify_code_regex():
         """
         验证码正则
