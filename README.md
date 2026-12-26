@@ -1,10 +1,10 @@
-# 券单助手 · FastAPI HMDP Redis
+# 券单助手
 
 **本地生活优惠决策与领券后端**　[运行示例](#运行示例) · [交易流程](#交易流程) · [调度实验](#调度实验) · [本地部署](#本地部署)
 
 一桌人消费 150 元，手上两张互斥的券，哪张更省？如果几百人同时看中最后一张券，谁能领到？项目把查询、优惠试算、本人确认与订单落库分开处理。模型可以协助识别意图和定位条款，库存和订单由后端校验。
 
-![券单助手的登录与优惠试算页面](docs/assistant.png)
+![券单助手的登录与优惠试算页面](docs/券单助手.png)
 
 ## 运行示例
 
@@ -70,4 +70,4 @@ docker compose ps
 
 ## 项目来源
 
-基于 [baicaiyu1/fastapi-hmdp-redis](https://github.com/baicaiyu1/fastapi-hmdp-redis) 扩展。保留商户缓存、附近检索、签到和社交功能，本分支重点展示优惠决策、并发领券、异步订单处理与推理调度。
+基于 [baicaiyu1/fastapi-hmdp-redis](https://github.com/baicaiyu1/fastapi-hmdp-redis) 扩展。保留商户缓存、附近检索、签到和社交功能，本项目重点展示优惠决策、并发领券、异步订单处理与推理调度。

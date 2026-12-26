@@ -72,9 +72,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="dianping",
+    title="券单助手",
     version="1.0.0",
-    description="dianping api",
+    description="优惠试算、并发领券与订单查询",
     lifespan=lifespan,
 )
 

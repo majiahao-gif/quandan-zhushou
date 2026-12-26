@@ -1,5 +1,5 @@
 [project]
-name = "fastapi-hmdp-redis"
+name = "quandan-zhushou"
 version = "0.1.0"
 description = "Async local reviews, social feeds and voucher reservations"
 readme = "README.md"
