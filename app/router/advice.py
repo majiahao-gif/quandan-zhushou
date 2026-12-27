@@ -1,10 +1,11 @@
 """Logged-in, read-only decision endpoints. No model can issue a claim."""
 
+import os
 from typing import Literal
 from uuid import UUID
 from pathlib import Path
 from fastapi import APIRouter, Request, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, FileResponse
 from sqlalchemy import text
 from app.db.init_db import engine
 from app.service import advisor, inference
@@ -24,7 +25,20 @@ router = APIRouter(
 
 @router.get("/assistant", response_class=HTMLResponse, summary="优惠试算与本人领券")
 async def page():
-    return (Path(__file__).parent / "assistant.html").read_text("utf8")
+    html = (Path(__file__).parent / "assistant.html").read_text("utf8")
+    if os.getenv("VOUCHER_LAB") == "1":
+        html = html.replace(
+            "<!-- test-receiver -->", "<small>隔离演示请从本机测试接收端获取验证码。</small>"
+        )
+    return html
+
+
+@router.get("/assistant/assets/{name}", include_in_schema=False)
+async def asset(name: Literal["app.css", "app.js", "ui.js"]):
+    return FileResponse(
+        Path(__file__).parent / "assistant" / name,
+        media_type="text/css" if name.endswith(".css") else "text/javascript",
+    )
 
 
 @router.post("/claim/decision", summary="只读试算，指定位置和金额，金额为分")

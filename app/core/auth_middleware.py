@@ -32,6 +32,9 @@ from app.util.response import Result
 _SKIP_PATHS = {"/user/code", "/user/login"}
 PUBLIC_PATHS = {
     "/assistant",
+    "/assistant/assets/app.css",
+    "/assistant/assets/ui.js",
+    "/assistant/assets/app.js",
     "/blog/hot",
     "/shop-type/list",
     "/shop/of/type",
